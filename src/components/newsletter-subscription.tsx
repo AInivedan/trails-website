@@ -23,6 +23,8 @@ export default function WeeklyAINewsletter() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -35,15 +37,45 @@ export default function WeeklyAINewsletter() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setError(null);
 
-    // Simulate form submission
-    await new Promise((resolve) => setTimeout(resolve, 1000));
 
-    // Redirect to confirmation page (you can change this URL)
-    window.location.href = "/thank-you";
+    // Create a FormData object to send the data
+    const submissionData = new FormData();
+    submissionData.append('name', formData.fullName);
+    submissionData.append('email', formData.email);
+    submissionData.append('JobDesignation', formData.jobDesignation);
+    submissionData.append('Company', formData.company);
 
-    setIsSubmitting(false);
+    // Add hidden fields from the original form
+    submissionData.append('list', '68GRsk325uhvP08mY8Mxmw');
+    submissionData.append('subform', 'yes');
+    // Honeypot field for spam prevention, should be empty
+    submissionData.append('hp', '');
+
+    try {
+      const response = await fetch("https://emails.lla.in/subscribe", {
+        method: "POST",
+        body: submissionData,
+        // The 'Content-Type' header is automatically set by the browser
+        // to 'multipart/form-data' when using FormData.
+      });
+
+      if (response.ok) {
+        // Redirect to a confirmation page on successful submission
+        window.location.href = "/thank-you";
+      } else {
+        // Handle potential errors from the server
+        setError("Form submission failed. Please try again later.");
+      }
+    } catch (err) {
+      // Handle network or other errors
+      setError("An error occurred. Please check your connection and try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -120,6 +152,7 @@ export default function WeeklyAINewsletter() {
                 >
                   {isSubmitting ? "Submitting..." : "Submit"}
                 </Button>
+                {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
               </form>
             </div>
           </div>
